@@ -53,6 +53,62 @@ type DraftMethod = {
 
 const emptyMethod = (): DraftMethod => ({ id: '', label: '', factor: '1', mode: '3', componentsJson: '[]', chainsJson: '[]' });
 
+type SelectorDraft = {
+  ifcClass: string;
+  typeKeyPrefix: string;
+  typeKeyNotPrefix: string;
+  keyMatches: string;
+  keyIn: string;
+  materialContains: string;
+  storey: string;
+  phase: string;
+};
+
+const emptySelectorDraft = (): SelectorDraft => ({
+  ifcClass: '',
+  typeKeyPrefix: '',
+  typeKeyNotPrefix: '',
+  keyMatches: '',
+  keyIn: '',
+  materialContains: '',
+  storey: '',
+  phase: '',
+});
+
+function selectorToDraft(selector: Record<string, unknown> | null | undefined): SelectorDraft {
+  if (!selector || typeof selector !== 'object') return emptySelectorDraft();
+  return {
+    ifcClass: parseCsv(String((selector.ifc_class as string[] | undefined)?.join(',') ?? '')).join(', '),
+    typeKeyPrefix: parseCsv(String((selector.type_key_prefix as string[] | undefined)?.join(',') ?? '')).join(', '),
+    typeKeyNotPrefix: parseCsv(String((selector.type_key_not_prefix as string[] | undefined)?.join(',') ?? '')).join(', '),
+    keyMatches: String(selector.key_matches ?? ''),
+    keyIn: parseCsv(String((selector.key_in as string[] | undefined)?.join(',') ?? '')).join(', '),
+    materialContains: parseCsv(String((selector.material_contains as string[] | undefined)?.join(',') ?? '')).join(', '),
+    storey: String(selector.storey ?? ''),
+    phase: parseCsv(String((selector.phase as string[] | undefined)?.join(',') ?? '')).join(', '),
+  };
+}
+
+function draftToSelector(draft: SelectorDraft): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const ifcClass = parseCsv(draft.ifcClass);
+  const typeKeyPrefix = parseCsv(draft.typeKeyPrefix);
+  const typeKeyNotPrefix = parseCsv(draft.typeKeyNotPrefix);
+  const keyIn = parseCsv(draft.keyIn);
+  const materialContains = parseCsv(draft.materialContains);
+  const phase = parseCsv(draft.phase);
+  if (ifcClass.length) out.ifc_class = ifcClass;
+  if (typeKeyPrefix.length) out.type_key_prefix = typeKeyPrefix;
+  if (typeKeyNotPrefix.length) out.type_key_not_prefix = typeKeyNotPrefix;
+  if (draft.keyMatches.trim()) out.key_matches = draft.keyMatches.trim();
+  if (keyIn.length) out.key_in = keyIn;
+  if (materialContains.length) out.material_contains = materialContains;
+  if (draft.storey.trim()) out.storey = draft.storey.trim();
+  if (phase.length) out.phase = phase;
+  if (!Object.keys(out).length) out.ifc_class = ['IfcWall'];
+  return out;
+}
+
 function methodToDraft(method: Record<string, unknown> | null | undefined): DraftMethod {
   if (!method || typeof method !== 'object') return emptyMethod();
   return {
@@ -118,6 +174,8 @@ export function WorkPackagesPanel({
   const [bulkSkills, setBulkSkills] = useState('');
   const [bulkConditionIds, setBulkConditionIds] = useState('');
   const [methodDraft, setMethodDraft] = useState<DraftMethod>(emptyMethod());
+  const [selectorDraft, setSelectorDraft] = useState<SelectorDraft>(emptySelectorDraft());
+  const [editMeta, setEditMeta] = useState({ name: '', estimateRules: '', requiredSkills: '', conditionIds: '' });
   const [aiInstruction, setAiInstruction] = useState('');
   const [masterJson, setMasterJson] = useState('');
 
@@ -151,6 +209,13 @@ export function WorkPackagesPanel({
   const selected = useMemo(() => items.find((w) => w.id === picked) ?? null, [items, picked]);
   useEffect(() => {
     setMethodDraft(methodToDraft((selected?.method as Record<string, unknown>) ?? null));
+    setSelectorDraft(selectorToDraft((selected?.selector as Record<string, unknown>) ?? null));
+    setEditMeta({
+      name: selected?.name ?? '',
+      estimateRules: (selected?.estimate_rules ?? []).join(', '),
+      requiredSkills: skillsToCsv(selected?.required_skills ?? []),
+      conditionIds: (selected?.condition_ids ?? []).join(', '),
+    });
   }, [selected?.id]);
 
   const previewQ = useQuery({
@@ -250,6 +315,23 @@ export function WorkPackagesPanel({
           }),
         ),
       );
+    },
+    onSettled: refresh,
+  });
+  const saveSelected = useMutation({
+    mutationFn: async () => {
+      if (!selected) return;
+      const method = draftToMethod(methodDraft);
+      await updateWorkPackage(projectId, selected.id, {
+        code: selected.code,
+        name: editMeta.name.trim() || selected.name,
+        selector: draftToSelector(selectorDraft),
+        estimate_rules: parseCsv(editMeta.estimateRules),
+        required_skills: parseSkillsCsv(editMeta.requiredSkills),
+        condition_ids: parseCsv(editMeta.conditionIds),
+        metadata: selected.metadata,
+        method,
+      });
     },
     onSettled: refresh,
   });
@@ -482,6 +564,68 @@ export function WorkPackagesPanel({
             </p>
           ) : (
             <>
+              <section className="rounded border border-border-light p-3" data-testid="wp-selector-editor">
+                <h4 className="mb-2 text-sm font-medium">IFC grouping editor</h4>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <label className="text-xs text-content-secondary sm:col-span-2">Name
+                    <input className="oe-input mt-1 w-full" value={editMeta.name} onChange={(e) => setEditMeta((s) => ({ ...s, name: e.target.value }))} />
+                  </label>
+                  <label className="text-xs text-content-secondary">IFC classes (csv)
+                    <input className="oe-input mt-1 w-full" value={selectorDraft.ifcClass} onChange={(e) => setSelectorDraft((s) => ({ ...s, ifcClass: e.target.value }))} />
+                  </label>
+                  <label className="text-xs text-content-secondary">type_key_prefix (csv)
+                    <input className="oe-input mt-1 w-full" value={selectorDraft.typeKeyPrefix} onChange={(e) => setSelectorDraft((s) => ({ ...s, typeKeyPrefix: e.target.value }))} />
+                  </label>
+                  <label className="text-xs text-content-secondary">type_key_not_prefix (csv)
+                    <input className="oe-input mt-1 w-full" value={selectorDraft.typeKeyNotPrefix} onChange={(e) => setSelectorDraft((s) => ({ ...s, typeKeyNotPrefix: e.target.value }))} />
+                  </label>
+                  <label className="text-xs text-content-secondary">material_contains (csv)
+                    <input className="oe-input mt-1 w-full" value={selectorDraft.materialContains} onChange={(e) => setSelectorDraft((s) => ({ ...s, materialContains: e.target.value }))} />
+                  </label>
+                  <label className="text-xs text-content-secondary">storey
+                    <input className="oe-input mt-1 w-full" value={selectorDraft.storey} onChange={(e) => setSelectorDraft((s) => ({ ...s, storey: e.target.value }))} />
+                  </label>
+                  <label className="text-xs text-content-secondary">phase (csv)
+                    <input className="oe-input mt-1 w-full" value={selectorDraft.phase} onChange={(e) => setSelectorDraft((s) => ({ ...s, phase: e.target.value }))} />
+                  </label>
+                  <label className="text-xs text-content-secondary sm:col-span-2">key_matches (regex)
+                    <input className="oe-input mt-1 w-full" value={selectorDraft.keyMatches} onChange={(e) => setSelectorDraft((s) => ({ ...s, keyMatches: e.target.value }))} />
+                  </label>
+                  <label className="text-xs text-content-secondary sm:col-span-2">key_in (stable id csv)
+                    <textarea className="oe-input mt-1 h-20 w-full" value={selectorDraft.keyIn} onChange={(e) => setSelectorDraft((s) => ({ ...s, keyIn: e.target.value }))} />
+                  </label>
+                  <label className="text-xs text-content-secondary sm:col-span-2">Estimate rules (csv)
+                    <input className="oe-input mt-1 w-full" value={editMeta.estimateRules} onChange={(e) => setEditMeta((s) => ({ ...s, estimateRules: e.target.value }))} />
+                  </label>
+                  <label className="text-xs text-content-secondary sm:col-span-2">Required skills (code:level)
+                    <input className="oe-input mt-1 w-full" value={editMeta.requiredSkills} onChange={(e) => setEditMeta((s) => ({ ...s, requiredSkills: e.target.value }))} />
+                  </label>
+                  <label className="text-xs text-content-secondary sm:col-span-2">Condition ids (csv)
+                    <input className="oe-input mt-1 w-full" value={editMeta.conditionIds} onChange={(e) => setEditMeta((s) => ({ ...s, conditionIds: e.target.value }))} />
+                  </label>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={!selectedElementKeys?.length}
+                    onClick={() => setSelectorDraft((s) => ({ ...s, keyIn: (selectedElementKeys ?? []).join(', ') }))}
+                  >
+                    Load current IFC selection ({(selectedElementKeys ?? []).length})
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    loading={saveSelected.isPending}
+                    disabled={!canManage || !selected}
+                    onClick={() => saveSelected.mutate()}
+                  >
+                    Save IFC grouping
+                  </Button>
+                </div>
+                {saveSelected.isError && <p role="alert" className="mt-2 text-sm text-semantic-error">{getErrorMessage(saveSelected.error)}</p>}
+              </section>
+
               <section className="rounded border border-border-light p-3" data-testid="wp-preview">
                 <h4 className="mb-2 flex items-center gap-2 text-sm font-medium"><Boxes size={14} /> Preview</h4>
                 {previewQ.isLoading ? <Skeleton className="h-20 w-full" /> : previewQ.isError ? (

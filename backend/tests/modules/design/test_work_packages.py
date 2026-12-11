@@ -62,6 +62,15 @@ def test_validate_work_package_document_rejects_bad_selector():
         validate_work_package_document(bad)
 
 
+def test_validate_work_package_document_accepts_key_in_selector():
+    from app.modules.design.work_packages import validate_work_package_document
+
+    doc = _doc()
+    doc["selector"] = {"key_in": ["2fA81", "2fA82"]}
+    out = validate_work_package_document(doc)
+    assert out["selector"]["key_in"] == ["2fA81", "2fA82"]
+
+
 def test_method_factor_multiplies_method_and_chain_steps():
     from app.modules.design.work_packages import _method_factor
 

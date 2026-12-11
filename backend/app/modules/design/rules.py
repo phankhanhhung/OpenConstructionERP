@@ -25,6 +25,7 @@ SELECT_KEYS = (
     "type_key_prefix",
     "type_key_not_prefix",
     "key_matches",
+    "key_in",
     "material_contains",
     "storey",
     "where",
@@ -341,6 +342,8 @@ def matches(e: Element, sel: dict[str, Any], *, top: bool = True) -> bool:
     if "type_key_not_prefix" in sel and any(e.type_key.startswith(p) for p in sel["type_key_not_prefix"]):
         return False
     if "key_matches" in sel and not re.search(sel["key_matches"], e.key):
+        return False
+    if "key_in" in sel and e.key not in sel["key_in"]:
         return False
     if "material_contains" in sel and not any(m.casefold() in e.material.casefold() for m in sel["material_contains"]):
         return False
