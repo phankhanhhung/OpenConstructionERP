@@ -322,6 +322,7 @@ export const ROUTE_BACKEND_MODULE: Record<string, string | readonly string[]> = 
   '/design/brief': 'oe_design',
   '/design/revisions': 'oe_design',
   '/design/acceptance': 'oe_design',
+  '/design/orchestrator': 'oe_design',
   '/design/estimate': 'oe_design',
   '/design/start': 'oe_design',
   // Planning

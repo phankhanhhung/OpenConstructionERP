@@ -891,6 +891,14 @@ from . import estimate_api  # noqa: E402 - needs `router` and `_can_accept` abov
 
 estimate_api.register(router, _can_accept)
 
+from . import execution_api  # noqa: E402
+
+execution_api.register(router, _can_accept)
+
+from . import work_packages_api  # noqa: E402
+
+work_packages_api.register(router, _can_accept)
+
 from . import schedule_api  # noqa: E402
 
 schedule_api.register(router, _can_accept)

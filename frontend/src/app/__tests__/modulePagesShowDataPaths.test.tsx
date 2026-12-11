@@ -88,6 +88,7 @@ describe('module pages show the Data paths button', () => {
       '/design/brief',
       '/design/revisions',
       '/design/acceptance',
+      '/design/orchestrator',
       '/design/estimate',
       '/crm',
       '/bi-dashboards',

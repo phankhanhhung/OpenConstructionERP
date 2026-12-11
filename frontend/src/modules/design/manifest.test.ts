@@ -4,10 +4,10 @@ import { RU } from './testStrings';
 import { manifest } from './manifest';
 
 describe('Design menu section', () => {
-  it('puts every design page in its own group, start first, in project order', () => {
+  it('puts every design page in its own group, in project order', () => {
     expect(new Set(manifest.navItems.map((i) => i.group))).toEqual(new Set(['grp_design']));
     expect(manifest.navItems.map((i) => i.to)).toEqual([
-      '/design/overview', '/design/editor', '/design/brief', '/design/revisions', '/design/acceptance', '/design/estimate',
+      '/design/overview', '/design/orchestrator', '/design/editor', '/design/brief', '/design/revisions', '/design/acceptance', '/design/estimate',
     ]);
   });
 

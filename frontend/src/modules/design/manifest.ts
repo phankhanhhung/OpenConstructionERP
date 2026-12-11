@@ -1,7 +1,7 @@
 // Design module (ERP side of the design editor link).
 import { lazy } from 'react';
 import { whenHeavyAllowed } from '@/shared/lib/demoHeavy';
-import { Boxes, Calculator, ClipboardCheck, DraftingCompass, LayoutList, PencilRuler } from 'lucide-react';
+import { Boxes, Calculator, ClipboardCheck, DraftingCompass, HardHat, LayoutList, PencilRuler } from 'lucide-react';
 import type { ModuleManifest } from '../_types';
 import { CONSENT_KEY } from './data/webEditor';
 
@@ -11,6 +11,7 @@ const BriefPage = lazy(() => import('./BriefPage'));
 const RevisionsPage = lazy(() => import('./RevisionsPage'));
 const AcceptancePage = lazy(() => import('./AcceptancePage'));
 const EstimatePage = lazy(() => import('./EstimatePage'));
+const OrchestrationWorkspacePage = lazy(() => import('./OrchestrationWorkspacePage'));
 const EditorLinkPage = lazy(() => import('./EditorLinkPage'));
 const EditorWorkspace = lazy(() => import('./EditorWorkspace'));
 
@@ -30,20 +31,32 @@ export const manifest: ModuleManifest = {
     { path: '/design/brief', title: 'design.brief.title', component: BriefPage },
     { path: '/design/revisions', title: 'design.revisions.title', component: RevisionsPage },
     { path: '/design/acceptance', title: 'design.acceptance.title', component: AcceptancePage },
+    { path: '/design/orchestrator', title: 'design.orchestrator.title', component: OrchestrationWorkspacePage },
     { path: '/design/estimate', title: 'design.estimate.title', component: EstimatePage },
     { path: '/design/editor', title: 'design.editor.title', component: EditorWorkspace, heavy: true },
     { path: '/design/editor/desktop', title: 'design.editor.desktop_title', component: EditorLinkPage },
   ],
   // Own sidebar section "Design" (grp_design, core patch 0008), in the order a project is designed:
-  // start and overview, the editor, then brief, revisions, acceptance and the estimate they feed.
+  // overview, orchestration workspace, editor, then brief/revisions/acceptance and estimate.
   navItems: [
     { labelKey: 'design.overview.nav', to: '/design/overview', icon: LayoutList, group: 'grp_design' },
+    { labelKey: 'design.orchestrator.nav', to: '/design/orchestrator', icon: HardHat, group: 'grp_design' },
     { labelKey: 'design.editor.nav', to: '/design/editor', icon: PencilRuler, group: 'grp_design' },
     { labelKey: 'design.brief.title', to: '/design/brief', icon: DraftingCompass, group: 'grp_design' },
     { labelKey: 'design.revisions.nav', to: '/design/revisions', icon: Boxes, group: 'grp_design' },
     { labelKey: 'design.acceptance.nav', to: '/design/acceptance', icon: ClipboardCheck, group: 'grp_design' },
     { labelKey: 'design.estimate.nav', to: '/design/estimate', icon: Calculator, group: 'grp_design' },
   ],
+  translations: {
+    en: {
+      'design.orchestrator.nav': 'Construction Orchestrator',
+      'design.orchestrator.title': 'Construction Orchestration Workspace',
+    },
+    vi: {
+      'design.orchestrator.nav': 'Điều phối thi công',
+      'design.orchestrator.title': 'Workspace điều phối tổ chức thi công',
+    },
+  },
 };
 
 // Someone who said yes to the design offer gets the editor loaded in idle time at start-up; nobody else downloads it.
