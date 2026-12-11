@@ -49,6 +49,7 @@ import { isImported, overlayFor, upAxis, type RevisionView } from './data/revisi
 import { tr } from './BriefFields';
 import { ProcurementPanel } from './ProcurementPanel';
 import { SchedulePanel } from './SchedulePanel';
+import { WorkPackagesPanel } from './WorkPackagesPanel';
 import { useQuietViewer, VIEWER_FRAME } from './useQuietViewer';
 import { useIsoFrame } from './frameView';
 import { moneyExact } from './money';
@@ -384,6 +385,11 @@ function Acceptance({ projectId }: { projectId: string }) {
             revisionId={rev.revision_id}
             canManage={!!accessQ.data?.can_accept}
             needsAccepted={!latestPublished}
+          />
+          <WorkPackagesPanel
+            projectId={projectId}
+            canManage={!!accessQ.data?.can_accept}
+            selectedElementKeys={focusRow?.elements.added ?? []}
           />
 
         </div>

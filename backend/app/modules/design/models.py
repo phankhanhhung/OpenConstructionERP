@@ -176,6 +176,82 @@ class DesignProjectOption(Base):
     updated_by: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
 
 
+class DesignExecutionModel(Base):
+    """Per-project execution model: site conditions, construction methods and task chains.
+
+    The estimate stays quantity-driven; this table stores the multiplier model
+    used to preview method/condition-adjusted rates and totals.
+    """
+
+    __tablename__ = "oe_design_execution_model"
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(), ForeignKey("oe_projects_project.id", ondelete="CASCADE"), nullable=False, unique=True
+    )
+    body: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict, server_default="{}")  # type: ignore[assignment]
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
+
+
+class DesignWorkPackage(Base):
+    """One IFC-derived scope package with one construction method + resource requirements."""
+
+    __tablename__ = "oe_design_work_package"
+    __table_args__ = (
+        UniqueConstraint("project_id", "code", name="uq_design_work_package_project_code"),
+        Index("ix_design_work_package_project_code", "project_id", "code"),
+    )
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(), ForeignKey("oe_projects_project.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    code: Mapped[str] = mapped_column(String(64), nullable=False)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    selector: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict, server_default="{}")  # type: ignore[assignment]
+    method: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict, server_default="{}")  # type: ignore[assignment]
+    # skill requirements that apply to every assignment of this package
+    required_skills: Mapped[list] = mapped_column(JSON, nullable=False, default=list, server_default="[]")  # type: ignore[assignment]
+    # estimate rule ids this package governs (for one method across many detailed lines)
+    estimate_rules: Mapped[list] = mapped_column(JSON, nullable=False, default=list, server_default="[]")  # type: ignore[assignment]
+    condition_ids: Mapped[list] = mapped_column(JSON, nullable=False, default=list, server_default="[]")  # type: ignore[assignment]
+    revision_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
+    metadata_: Mapped[dict] = mapped_column(  # type: ignore[assignment]
+        "metadata",
+        JSON,
+        nullable=False,
+        default=dict,
+        server_default="{}",
+    )
+
+
+class DesignWorkPackageResource(Base):
+    """Resource assignment for one work package (person / crew / team)."""
+
+    __tablename__ = "oe_design_work_package_resource"
+    __table_args__ = (Index("ix_design_work_package_resource_package", "work_package_id"),)
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(), ForeignKey("oe_projects_project.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    work_package_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(), ForeignKey("oe_design_work_package.id", ondelete="CASCADE"), nullable=False
+    )
+    unit_kind: Mapped[str] = mapped_column(String(16), nullable=False)  # person | crew | team
+    resource_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
+    label: Mapped[str] = mapped_column(String(255), nullable=False, default="", server_default="")
+    role: Mapped[str] = mapped_column(String(64), nullable=False, default="", server_default="")
+    headcount: Mapped[str] = mapped_column(String(32), nullable=False, default="1", server_default="1")
+    allocation_percent: Mapped[int] = mapped_column(Integer, nullable=False, default=100, server_default="100")
+    required_level: Mapped[str] = mapped_column(String(16), nullable=False, default="competent", server_default="competent")
+    required_skills: Mapped[list] = mapped_column(JSON, nullable=False, default=list, server_default="[]")  # type: ignore[assignment]
+    metadata_: Mapped[dict] = mapped_column(  # type: ignore[assignment]
+        "metadata",
+        JSON,
+        nullable=False,
+        default=dict,
+        server_default="{}",
+    )
+
+
 class DesignChangeOrder(Base):
     """The cost snapshot of one accepted revision and the change order made from it (at most one per revision)."""
 
