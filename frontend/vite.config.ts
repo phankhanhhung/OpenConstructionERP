@@ -16,6 +16,7 @@ import { STATIC_ASSETS_CACHE, isStaticAssetRequest } from './src/pwa/staticAsset
 import { LOCALE_KEYS_CHUNK, isLocaleKeysId, localeKeyIndex } from './vite.locale-key-index';
 
 const cesiumSource = path.resolve(__dirname, 'node_modules/cesium/Build/Cesium');
+const LIGHT_DEV_OPTIMIZE = process.env.OE_LIGHT_DEV === '1';
 const cesiumDirs = ['Workers', 'ThirdParty', 'Assets', 'Widgets'] as const;
 // Never fetched by the two viewers in src/features/geo-hub: both pass their own
 // baseLayer with baseLayerPicker off (NaturalEarthII, ImageryProviders icons) and
@@ -463,6 +464,7 @@ export default defineConfig({
   // and BIM pages.  Including them up-front keeps the version hash stable
   // across the dev session.
   optimizeDeps: {
+    noDiscovery: LIGHT_DEV_OPTIMIZE,
     // Single ``include`` array — previously this object had TWO ``include``
     // keys (cesium-only + everything-else) and esbuild's JS evaluator
     // silently dropped the first one, plus warned on every Vite boot with
@@ -482,27 +484,57 @@ export default defineConfig({
     // deps reached only via lazy route chunks. Without pre-bundling, Vite
     // discovers them mid-navigation and the in-flight import 504s with
     // "Failed to fetch dynamically imported module".
-    include: [
-      'cesium',
-      'pdfjs-dist/legacy/build/pdf.mjs',
-      'pdfjs-dist/legacy/build/pdf.worker.min.mjs',
-      'three',
-      'ag-grid-react',
-      'ag-grid-community',
-      'recharts',
-      'jspdf',
-      'jspdf-autotable',
-      'maplibre-gl',
-      'react-map-gl/maplibre',
-      'exceljs',
-      'yjs',
-      'y-websocket',
-      'y-webrtc',
-      '@xyflow/react',
-      '@dnd-kit/core',
-      '@dnd-kit/sortable',
-      '@dnd-kit/utilities',
-    ],
+    include: LIGHT_DEV_OPTIMIZE
+      ? [
+          'react',
+          'react-dom',
+          'react-dom/client',
+          'react-router-dom',
+          'use-sync-external-store/shim',
+          'cookie',
+          'set-cookie-parser',
+          'cesium',
+          'pdfjs-dist/legacy/build/pdf.mjs',
+          'pdfjs-dist/legacy/build/pdf.worker.min.mjs',
+          'three',
+          'ag-grid-react',
+          'ag-grid-community',
+          'recharts',
+          'jspdf',
+          'jspdf-autotable',
+          'maplibre-gl',
+          'react-map-gl/maplibre',
+          'exceljs',
+          'yjs',
+          'y-websocket',
+          'y-webrtc',
+          '@xyflow/react',
+          '@dnd-kit/core',
+          '@dnd-kit/sortable',
+          '@dnd-kit/utilities',
+          'zustand',
+        ]
+      : [
+          'cesium',
+          'pdfjs-dist/legacy/build/pdf.mjs',
+          'pdfjs-dist/legacy/build/pdf.worker.min.mjs',
+          'three',
+          'ag-grid-react',
+          'ag-grid-community',
+          'recharts',
+          'jspdf',
+          'jspdf-autotable',
+          'maplibre-gl',
+          'react-map-gl/maplibre',
+          'exceljs',
+          'yjs',
+          'y-websocket',
+          'y-webrtc',
+          '@xyflow/react',
+          '@dnd-kit/core',
+          '@dnd-kit/sortable',
+          '@dnd-kit/utilities',
+        ],
   },
   build: {
     // Keep heavy, route-only vendor chunks out of the entry HTML's eager

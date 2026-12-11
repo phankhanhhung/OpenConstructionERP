@@ -171,3 +171,23 @@ Backend chỉ trả gợi ý; người dùng vẫn chủ động duyệt và app
 
 - Workspace orchestrator là lớp điều phối UI, không thay thế module logistics/temporary-works/quality/procurement; các lane mở thẳng sang module chuyên trách.
 - Execution preview hiện là non-destructive (advisory/preview), không ghi đè trực tiếp estimate line hiện hữu.
+
+## 8. UAT happy path (code + screenshot)
+
+Automated UAT spec: `frontend/tests/e2e/design/orchestrator-uat-happy-path.spec.ts`
+
+Kịch bản happy path đã được tự động hóa theo đúng luồng vận hành chính, đồng thời capture ảnh ở từng mốc thao tác để phục vụ review nghiệp vụ/UX.
+
+| Bước | Mục tiêu UX | Ảnh minh hoạ |
+|---|---|---|
+| 1 | Vào workspace điều phối, nhìn thấy toàn bộ ngữ cảnh điều hành ngay màn đầu | ![UAT 01](./mockups/uat/uat-01-workspace-initial.png) |
+| 2 | Tạo nhanh Work Package mới từ selector IFC | ![UAT 02](./mockups/uat/uat-02-create-workpackage.png) |
+| 3 | Chỉnh sửa IFC grouping trực tiếp trên package đã chọn | ![UAT 03](./mockups/uat/uat-03-ifc-grouping-editor.png) |
+| 4 | Chọn nhiều package, gọi AI suggest rồi bulk apply template | ![UAT 04](./mockups/uat/uat-04-ai-template-bulk-apply.png) |
+| 5 | Gán nguồn lực + kiểm tra eligibility theo skill/level | ![UAT 05](./mockups/uat/uat-05-resource-eligibility.png) |
+
+### 8.1 Tinh chỉnh UX nổi bật trong flow
+
+- **Cảm giác điều khiển nhanh:** multi-select + select all/clear selection giúp gom thao tác apply template và quản trị hàng loạt.
+- **Giảm tải nhận thức:** AI assistant nạp sẵn method đề xuất từ chính context người dùng đang chọn, giảm bước nhập tay JSON.
+- **Phản hồi tức thời:** eligibility panel cho kết quả đạt/không đạt theo kỹ năng ngay sau khi save assignment, tránh vòng lặp kiểm tra thủ công.
